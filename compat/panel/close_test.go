@@ -40,7 +40,7 @@ func TestVisionClose(t *testing.T) {
 	srv := httptest.NewTLSServer(nil)
 	defer srv.Close()
 	for _, kind := range []string{"tls", "reality", "utls", "reality-utls"} {
-		for _, mode := range []string{"normal", "read", "write"} {
+		for _, mode := range []string{"normal", "read", "write", "final-direct", "final-uplink"} {
 			t.Run(kind+"/"+mode, func(t *testing.T) {
 				raw, err := net.Dial("tcp", srv.Listener.Addr().String())
 				if err != nil {
@@ -76,7 +76,18 @@ func TestVisionClose(t *testing.T) {
 				ctx := context.Background()
 				b := buf.New()
 				b.Write([]byte{23, 3, 3, 0, 1, 0})
-				if mode == "read" {
+				if mode == "final-direct" || mode == "final-uplink" {
+					s.IsTLS = true
+					s.EnableXtls = true
+					uplink := mode == "final-uplink"
+					w := NewVisionWriter(buf.NewWriter(c), s, uplink, ctx, c, nil, nil)
+					if err := w.WriteMultiBuffer(buf.MultiBuffer{b}); err != nil {
+						t.Fatal(err)
+					}
+					if !(s.Inbound.DownlinkWriterDirectCopy || s.Outbound.UplinkWriterDirectCopy) {
+						t.Fatal("Direct not signaled")
+					}
+				} else if mode == "read" {
 					mb, err := NewVisionReader(visionSource{XtlsPadding(b, CommandPaddingDirect, &id, true, ctx, []uint32{900, 500, 900, 256})}, s, true, ctx, c, new(bytes.Reader), new(bytes.Buffer), nil).ReadMultiBuffer()
 					buf.ReleaseMulti(mb)
 					if err != nil || !s.Inbound.UplinkReaderDirectCopy {

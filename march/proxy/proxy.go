@@ -394,6 +394,11 @@ func (w *VisionWriter) WriteMultiBuffer(mb buf.MultiBuffer) error {
 			}
 		}
 	}
+	// The peer can switch as soon as the Direct frame reaches the wire.
+	// There may never be another WriteMultiBuffer before Close.
+	if *switchToDirectCopy {
+		SuppressOuterCloseNotify(w.conn)
+	}
 	if err := w.Writer.WriteMultiBuffer(mb); err != nil {
 		return err
 	}

@@ -2,7 +2,7 @@ name: Publish
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [fix/final-direct]
 permissions:
   contents: read
   packages: write
@@ -22,5 +22,5 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/a8866051/xrayr-compat:v0.9.2-26327-6834
+          tags: ghcr.io/a8866051/xrayr-compat:v0.9.2-26327-6834-close2
           labels: org.opencontainers.image.source=https://github.com/a8866051/xrayr-compat
